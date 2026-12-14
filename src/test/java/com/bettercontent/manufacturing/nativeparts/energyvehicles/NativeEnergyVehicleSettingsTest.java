@@ -1,6 +1,8 @@
 package com.bettercontent.manufacturing.nativeparts.energyvehicles;
 
 import com.bettercontent.manufacturing.api.MachineSettings;
+import com.bettercontent.manufacturing.api.NumericInputs;
+import com.bettercontent.manufacturing.api.NumericEvaluator;
 import com.bettercontent.manufacturing.integration.bees.BeesPartSettings;
 import com.bettercontent.manufacturing.integration.clockwork.ClockworkPartSettings;
 import com.bettercontent.manufacturing.integration.diesel.DieselSettings;
@@ -16,6 +18,16 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Isolated formulas with contrasting native tool stats; no game, loader or engineering policy table. */
 class NativeEnergyVehicleSettingsTest {
+    @Test void shapedGasEngineRequiresBothConfiguredDucts() {
+        String function = "better_manufacturing:clockwork/gas_engine";
+        var left = Map.of("gas_transfer", .8);
+        var right = Map.of("gas_transfer", 1.4);
+        var inputs = new NumericInputs(function, Map.of(), Map.of("left", left, "right", right));
+        assertEquals(1.1, NumericEvaluator.evaluate("vs_clockwork:gas_engine", inputs, null).get("gas_transfer"), 1e-9);
+        assertThrows(IllegalArgumentException.class, () -> NumericEvaluator.evaluate("vs_clockwork:gas_engine",
+            new NumericInputs(function, Map.of(), Map.of("left", left)), null));
+        assertThrows(IllegalArgumentException.class, () -> NumericEvaluator.evaluate("vs_clockwork:reactionwheel", inputs, null));
+    }
     @Test void nativeToolStatsFeedEngineAndGeneratorMechanicalWork() {
         double shaft = NativePartRates.derive(NativePartRates.Measure.HANDLE_MINING_SPEED, .2, 0);
         double plate = NativePartRates.derive(NativePartRates.Measure.HEAD_MINING_SPEED, 9, 10);

@@ -38,7 +38,17 @@ public final class NumericEvaluator {
             case "littlelogistics/propulsion", "littlelogistics/transfer" -> logistics(output, inputs);
             case "trackwork/running_gear" -> trackwork(output, inputs);
             case "clockwork/gas_thermal", "clockwork/flight_actuators", "clockwork/reactionwheel_prep" -> clockwork(output, inputs);
-            case "clockwork/item_application_gas_engine", "clockwork/item_application_reactionwheel" -> clockworkCopy(output, inputs);
+            case "clockwork/gas_engine" -> {
+                output(output, Set.of("vs_clockwork:gas_engine"));
+                shape(inputs, Set.of(), Map.of("left", "gas_transfer", "right", "gas_transfer"));
+                yield Map.of("gas_transfer", (component(inputs, "left", "gas_transfer")
+                    + component(inputs, "right", "gas_transfer")) / 2);
+            }
+            case "clockwork/item_application_reactionwheel" -> {
+                output(output, Set.of("vs_clockwork:reactionwheel"));
+                shape(inputs, Set.of(), Map.of("flywheel", "actuator_response"));
+                yield Map.of("actuator_response", component(inputs, "flywheel", "actuator_response"));
+            }
             case "inherit/pressure_envelope", "inherit/airflow", "inherit/compressor_upgrade", "inherit/actuator_response", "inherit/generator_ratio" -> inherit(output, inputs);
             case "eureka/engine" -> single(output, inputs, "working_assembly", MS, "drive_performance", Set.of("vs_eureka:engine"));
             case "create/cutting", "create/sawing", "sifter/frame", "create/airflow", "create/mixing", "create/pumping", "create/pressing", "create/milling" -> base(output, inputs);
@@ -384,13 +394,6 @@ public final class NumericEvaluator {
             : Set.of("vs_clockwork:andesite_flap_bearing","vs_clockwork:brass_propeller_bearing","vs_clockwork:gyro","vs_clockwork:juryrigged_propeller_bearing","vs_clockwork:propeller_blade","vs_clockwork:reactionwheel","vs_clockwork:smart_flap_bearing","vs_clockwork:wide_propeller_blade"));
         shape(n,Set.of(gas ? "plate" : "blade","handle"),prep ? Map.of("blank","baseline") : Map.of());
         return Map.of(gas ? "gas_transfer" : "actuator_response",bound(.65*r(n,gas ? "plate" : "blade",HS)+.35*r(n,"handle",MS)));
-    }
-    private static Map<String,Double> clockworkCopy(String o, NumericInputs n) {
-        boolean gas=n.function().endsWith("_gas_engine");
-        output(o,Set.of(gas ? "vs_clockwork:gas_engine" : "vs_clockwork:reactionwheel"));
-        String key=gas ? "gas_transfer" : "actuator_response";
-        shape(n,Set.of(),Map.of(gas ? "duct" : "flywheel",key));
-        return Map.of(key,component(n,gas ? "duct" : "flywheel",key));
     }
     private static Map<String,Double> base(String o, NumericInputs n) {
         String f=n.function(); boolean cutter=f.endsWith("/cutting") || f.endsWith("/sawing");

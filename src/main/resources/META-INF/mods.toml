@@ -9,7 +9,7 @@ description='''Material provenance and bounded manufacturing integration. See th
 [[dependencies.better_manufacturing]]
 modId="tconstruct"
 mandatory=true
-versionRange="[3.11.2.166,3.11.2.167)"
+versionRange="[3.12.1.231,3.12.1.232)"
 ordering="AFTER"
 side="BOTH"
 [[dependencies.better_manufacturing]]

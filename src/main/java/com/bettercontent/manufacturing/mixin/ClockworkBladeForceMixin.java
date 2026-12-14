@@ -1,20 +1,25 @@
 package com.bettercontent.manufacturing.mixin;
 
 import com.bettercontent.manufacturing.integration.clockwork.ClockworkBladeRating;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.valkyrienskies.clockwork.content.contraptions.propeller.blades.BladeData;
 
-/** Native lift calculation owns pressure, density, blade angle/width, ship force and actual geometry. */
-@Mixin(targets = "org.valkyrienskies.clockwork.content.forces.PropellerController", remap = false)
+/** Only the blade section's integration weight changes, not its sampled position or pitch. */
+@Mixin(targets = "org.valkyrienskies.clockwork.content.forces.PropellerAerodynamics", remap = false)
 public abstract class ClockworkBladeForceMixin {
-    @Redirect(method = "computeBladeForce", at = @At(value = "INVOKE",
-        target = "Lorg/valkyrienskies/clockwork/content/contraptions/propeller/blades/BladeData;getLength()D"))
-    private double manufacturing$bladeLiftArea(BladeData blade) {
-        // Modify only effective lifting response in the native force calculation. Geometry and
-        // blade stress continue to use unmodified native length; matching stress scales separately.
+    // Clockwork also creates elements for non-blade surfaces before the blade loop.
+    @ModifyArg(method = "prepare", index = 3, require = 1, allow = 1,
+        slice = @Slice(from = @At(value = "INVOKE", target =
+            "Lorg/valkyrienskies/clockwork/content/contraptions/propeller/blades/BladeData;getWide()Z")),
+        at = @At(value = "INVOKE", target =
+            "Lorg/valkyrienskies/clockwork/content/forces/PropellerAerodynamics$Element;<init>" +
+            "(Lorg/joml/Vector3d;Lorg/joml/Vector3d;Lorg/joml/Vector3d;DDDZILkotlin/jvm/internal/DefaultConstructorMarker;)V"))
+    private double manufacturing$bladeLiftArea(double spanLength, @Local BladeData blade) {
         Object data = blade;
-        return blade.getLength() * (data instanceof ClockworkBladeRating rated ? rated.manufacturing$bladeResponse() : 1);
+        return spanLength * (data instanceof ClockworkBladeRating rated ? rated.manufacturing$bladeResponse() : 1);
     }
 }

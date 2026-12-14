@@ -68,6 +68,36 @@ public final class Wave2PowergridEmptyCircuitTests {
         return machine;
     }
 
+    @GameTest(template = "drill_workshop")
+    public static void nativeWindingSelectionPreservesUnrelatedCoilData(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = helper.makeMockPlayer();
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var coil = new ItemStack(item("powergrid:copper_coil"), 3);
+        player.setItemInHand(hand, coil);
+        coil.getOrCreateTagElement("better_manufacturing").putInt("sentinel", 41);
+        var original = coil.getTag().copy();
+        helper.assertTrue(coil.getTagElement("Connection") == null, "A configured coil must not imply a selection");
+        var position = new BlockPos(2, 1, 2);
+        helper.setBlock(position, AllBlocks.SHAFT.getDefaultState());
+        var shaft = helper.absolutePos(position);
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(shaft), Direction.UP, shaft, false);
+        var context = new net.minecraft.world.item.context.UseOnContext(player, hand, hit);
+        for (boolean inAir : new boolean[]{true, false}) {
+            player.setShiftKeyDown(false);
+            coil.getItem().useOn(context);
+            var selection = coil.getTagElement("Connection");
+            helper.assertTrue(selection != null && java.util.Arrays.equals(selection.getIntArray("Position"),
+                    new int[]{shaft.getX(), shaft.getY(), shaft.getZ()}), "Expected native shaft selection");
+            player.setShiftKeyDown(true);
+            if (inAir) coil.getItem().use(level, player, hand);
+            else coil.getItem().useOn(context);
+            helper.assertTrue(coil.getTagElement("Connection") == null && coil.getCount() == 3 && original.equals(coil.getTag()),
+                    "Clearing the selection must preserve the original stack, inAir=" + inAir);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "drill_workshop", timeoutTicks = 180)
     public static void nativeSawConsumesOnlyPlatePreparedWoodenSlabs(GameTestHelper helper) {
         helper.assertTrue(ModList.get().isLoaded("create") && ModList.get().isLoaded("powergrid")

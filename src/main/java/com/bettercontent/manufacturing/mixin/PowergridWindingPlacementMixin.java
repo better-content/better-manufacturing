@@ -1,10 +1,8 @@
 package com.bettercontent.manufacturing.mixin;
 
 import com.bettercontent.manufacturing.integration.powergrid.PowergridRatings;
-import com.bettercontent.manufacturing.persistence.SettingsNbt;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +15,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Observe native copper-coil consumption, not assumed inventory order or a part/material ledger. */
@@ -36,43 +33,15 @@ public abstract class PowergridWindingPlacementMixin {
             var contents = player.getInventory(); inventory = new ItemStack[contents.getContainerSize()];
             for (int i = 0; i < inventory.length; i++) inventory[i] = contents.getItem(i).copy();
         }
-        var tag = stack.getTag(); BlockPos first = null;
+        // Power Grid 0.6 owns Connection and clears only that compound on reset.
+        var tag = stack.getTagElement("Connection");
+        BlockPos first = null;
         if (tag != null && tag.contains("Position", Tag.TAG_INT_ARRAY)) {
             var coords = tag.getIntArray("Position");
             if (coords.length == 3) first = new BlockPos(coords[0], coords[1], coords[2]);
         }
         manufacturing$placement.set(new Placement(context.getClickedPos(), context.getLevel().getBlockState(context.getClickedPos()),
             context.getClickedFace(), stack.copy(), inventory, first));
-    }
-
-    /** Native WindingItem treats ANY NBT as a selection; baked settings alone must not impersonate Position. */
-    @Redirect(method = "useOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;hasTag()Z", remap = true), remap = true)
-    private boolean manufacturing$hasNativeSelection(ItemStack stack) {
-        var tag = stack.getTag();
-        return tag != null && tag.contains("Position", Tag.TAG_INT_ARRAY) && tag.getIntArray("Position").length == 3;
-    }
-
-    /** Selection foil remains a Position marker, not an incidental consequence of configured NBT. */
-    @Redirect(method = "isFoil", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;hasTag()Z", remap = true), remap = true)
-    private boolean manufacturing$foilOnSelectionOnly(ItemStack stack) {
-        return manufacturing$hasNativeSelection(stack);
-    }
-
-    /** Native selection resets Position; keep only the validated baked coil rating on the remaining stack. */
-    @Redirect(method = "useOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setTag(Lnet/minecraft/nbt/CompoundTag;)V", remap = true), remap = true)
-    private void manufacturing$preserveDuringNativeSelection(ItemStack stack, CompoundTag next) {
-        var settings = SettingsNbt.read(stack.getTag(), "powergrid:copper_coil");
-        if (settings != null) {
-            if (next == null) next = new CompoundTag();
-            SettingsNbt.write(next, settings);
-        }
-        stack.setTag(next);
-    }
-
-    /** Native sneak-reset in air also clears Position, not the crafted coil's fixed rating. */
-    @Redirect(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setTag(Lnet/minecraft/nbt/CompoundTag;)V", remap = true), remap = true)
-    private void manufacturing$resetSelectionAir(ItemStack stack, CompoundTag next) {
-        manufacturing$preserveDuringNativeSelection(stack, next);
     }
 
     @Inject(method = "useOn", at = @At("RETURN"), remap = true)

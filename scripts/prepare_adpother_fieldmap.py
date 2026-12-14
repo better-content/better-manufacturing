@@ -16,16 +16,16 @@ from pathlib import Path
 import sys
 from zipfile import ZipFile
 
-RAW_NAME = 'AdPother-1.20.1-8.1.49.0-build.2294.jar'
-RAW_SHA = '4d66ceb91116d2f1dbc55a125cf8b237a11e3eba7787908c066e3ee9d18f4de5'
-MAPPED_SHA = '67b39780cd30addce4d6c80793ce952403e67c63cb6a2f876baec9df62ae54a9'
+RAW_NAME = 'AdPother-1.20.1-8.1.54.0-build.2396.jar'
+RAW_SHA = 'ded945437a2cfd62607dcd64803b5f24af9ad6f49b1638ad33b0096f558986b1'
+MAPPED_SHA = '44d1e69550f2bbb8ec591a01b341fa7fd2f02075d49a68342d821aba478a6fbc'
 HOOK = 'coremods/create/block_breaking_kinetic_tile_hook.js'
 HOOK_SHA = '90d9bf0c40bb268a90196b6b2f6634bdd7bab577aca50e81a65bd7d7c29ea3a6'
 BEFORE = b"resolveName('f_58857_')"
 AFTER = b"Java.type('net.minecraftforge.coremod.api.ASMAPI').mapField('f_58857_')"
 GROUP = 'com.bettercontent.manufacturing.dev'
 ARTIFACT = 'adpother-fieldmap-1.20.1'
-VERSION = '8.1.49.0-fieldmap.1'
+VERSION = '8.1.54.0-fieldmap.1'
 COORDINATE = f'{GROUP}:{ARTIFACT}:{VERSION}'
 RESOURCE = 'META-INF/coremods.json'
 METADATA = ('META-INF/mods.toml', 'META-INF/MANIFEST.MF', RESOURCE)
@@ -48,13 +48,13 @@ def inventory(data):
     with ZipFile(BytesIO(data)) as archive:
         infos = archive.infolist()
         names = [info.filename for info in infos]
-        if len(names) != 692 or len(set(names)) != 692 or HOOK not in names:
+        if len(names) != 705 or len(set(names)) != 705 or HOOK not in names:
             raise ValueError(f'Pinned AdPother archive membership drift: {len(names)} entries, {len(set(names))} unique')
         if any(name.startswith('META-INF/') and name.upper().endswith(('.SF', '.RSA', '.DSA')) for name in names):
             raise ValueError('Unexpected signed AdPother archive; cannot rewrite resources safely')
         entries = {info.filename: archive.read(info) for info in infos}
-        if sum(name.endswith('.class') for name in names) != 321:
-            raise ValueError('Pinned AdPother 321-class inventory drift')
+        if sum(name.endswith('.class') for name in names) != 332:
+            raise ValueError('Pinned AdPother 332-class inventory drift')
         return infos, entries, archive.comment
 
 
@@ -131,7 +131,7 @@ def prepare(raw, mapped_cache, root):
         'derived_hook_sha256': digest(revised[HOOK]),
         'original_expression': BEFORE.decode(), 'derived_expression': AFTER.decode(),
         'api': 'Forge CoreMods 5.2.4 ASMAPI.mapField uses ModLauncher Domain.FIELD; MCPNamingService srg-to-mcp mapping is independently verified in runtime debug log. Actual transformed instruction/callback remain unproven until separately authorized native run.',
-        'entry_count': 692, 'class_count': 321, 'entry_byte_changes': [HOOK],
+        'entry_count': 705, 'class_count': 332, 'entry_byte_changes': [HOOK],
         'preserved_entry_count': 691, 'coremods_json_sha256': digest(original[RESOURCE]),
         'mods_toml_sha256': digest(original['META-INF/mods.toml']),
         'manifest_sha256': digest(original['META-INF/MANIFEST.MF']),
@@ -150,7 +150,7 @@ def prepare(raw, mapped_cache, root):
     verify_pinned(raw, mapped_cache)
     print(f'DEV_ADPOTHER_RAW={jar} SHA256={digest(result)}')
     print(f'DEV_ADPOTHER_PROVENANCE={receipt} SHA256={digest(encoded)}')
-    print(f'DEV_ADPOTHER_COORDINATE={COORDINATE} CHANGED_ENTRIES={HOOK} PRESERVED=691/692')
+    print(f'DEV_ADPOTHER_COORDINATE={COORDINATE} CHANGED_ENTRIES={HOOK} PRESERVED=704/705')
 
 
 def verify_mapped(raw, mapped_cache, root, path):

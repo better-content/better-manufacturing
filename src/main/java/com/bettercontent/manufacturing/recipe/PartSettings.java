@@ -43,6 +43,7 @@ public final class PartSettings {
             case "better_manufacturing:prettypipes/extraction", "better_manufacturing:prettypipes/speed", "better_manufacturing:prettypipes/pressurizer": return com.bettercontent.manufacturing.recipe.PrettyPipesSettings.bake(output, function, inputs);
             case "better_manufacturing:littlelogistics/propulsion", "better_manufacturing:littlelogistics/transfer": return com.bettercontent.manufacturing.integration.littlelogistics.LittleLogisticsSettings.bake(output, function, inputs);
             case "better_manufacturing:trackwork/running_gear": return com.bettercontent.manufacturing.integration.trackwork.TrackworkSettings.bake(output, function, inputs);
+            case "better_manufacturing:clockwork/gas_engine": return com.bettercontent.manufacturing.integration.clockwork.ClockworkItemApplication.gasEngine(output, inputs);
             case "better_manufacturing:clockwork/gas_thermal", "better_manufacturing:clockwork/flight_actuators",
                 "better_manufacturing:clockwork/reactionwheel_prep": return com.bettercontent.manufacturing.integration.clockwork.ClockworkPartSettings.bake(output, function, inputs);
             case "better_manufacturing:eureka/engine": return com.bettercontent.manufacturing.integration.eureka.EurekaEngineSettings.bake(output, function, inputs);

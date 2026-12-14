@@ -32,7 +32,7 @@ public abstract class PneumatictoolsJackhammerMixin {
         if (cir.getReturnValue() && !PneumatictoolsRuntime.canHarvest(jackhammer, state)) cir.setReturnValue(false);
     }
 
-    // PNCR 6.0.22 stores the per-block reservation (50 * SPEED_MULT, or zero in creative)
+    // PNCR 6.0.23 stores the per-block reservation (50 * SPEED_MULT, or zero in creative)
     // in local 17 before its magnet surcharge and affordability/deduction loop. Modify
     // that first store, not the constant already owned by BCF's physical-head policy.
     @ModifyVariable(method = "lambda$onBlockStartBreak$1", at = @At(value = "STORE", ordinal = 0), index = 17, require = 1, remap = false)

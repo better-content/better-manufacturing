@@ -14,17 +14,30 @@ import java.util.Set;
 /** Only inherit pre-baked settings from actual consumed native Create item-application inputs. */
 public final class ClockworkItemApplication {
     private ClockworkItemApplication() {}
-    /** Reject only the two native conversions whose working input must already contain paid parts. */
+    /** The reaction wheel still uses native item application. */
     public static boolean canApply(Recipe<?> recipe, ItemStack processed, ItemStack held) {
         if (recipe == null) return true;
         String path = recipe.getId().toString();
-        if (path.equals("vs_clockwork:item_application/gas_engine"))
-            return itemId(processed).equals("create:fluid_tank")
-                && itemId(held).equals("vs_clockwork:duct") && validDuct(held);
         if (path.equals("vs_clockwork:item_application/reactionwheel"))
             return itemId(processed).equals("create:flywheel")
                 && itemId(held).equals("create:railway_casing") && validFlywheel(processed);
         return true;
+    }
+    /** The shaped engine now consumes two ducts. Retain both paid inputs, independent of mirroring. */
+    public static MachineSettings gasEngine(String output, Map<String, ItemStack> inputs) {
+        if (!output.equals("vs_clockwork:gas_engine") || !inputs.keySet().equals(Set.of("left", "right")))
+            throw new IllegalArgumentException("Expected a two-duct gas engine");
+        var labels = new java.util.LinkedHashMap<String, String>();
+        double rate = 0;
+        for (String role : List.of("left", "right")) {
+            ItemStack duct = inputs.get(role);
+            if (!itemId(duct).equals("vs_clockwork:duct") || !validDuct(duct))
+                throw new IllegalArgumentException("Expected a configured Clockwork duct");
+            var settings = SettingsNbt.read(duct.getTag(), "vs_clockwork:duct");
+            settings.materials().forEach((key, value) -> labels.put(role + "_" + key, value));
+            rate += settings.properties().get("gas_transfer") / 2;
+        }
+        return new MachineSettings(output, Map.of("gas_transfer", rate), labels, null);
     }
     private static boolean validDuct(ItemStack stack) {
         var settings = SettingsNbt.read(stack.getTag(), "vs_clockwork:duct");
@@ -53,13 +66,7 @@ public final class ClockworkItemApplication {
     public static List<ItemStack> inherit(Recipe<?> recipe, ItemStack processed, ItemStack held,
                                            List<ItemStack> nativeResults) {
         String path = recipe.getId().toString();
-        if (path.equals("vs_clockwork:item_application/gas_engine")
-            && itemId(processed).equals("create:fluid_tank") && itemId(held).equals("vs_clockwork:duct")) {
-            var duct = SettingsNbt.read(held.getTag(), "vs_clockwork:duct");
-            if (validDuct(held))
-                bake(nativeResults, "vs_clockwork:gas_engine", "gas_transfer",
-                    "better_manufacturing:clockwork/item_application_gas_engine", "duct", duct);
-        } else if (path.equals("vs_clockwork:item_application/reactionwheel")
+        if (path.equals("vs_clockwork:item_application/reactionwheel")
             && itemId(processed).equals("create:flywheel") && itemId(held).equals("create:railway_casing")) {
             // A working flywheel carries only its final response and material labels;
             // native item application consumes it, with no qualification marker or part provenance.

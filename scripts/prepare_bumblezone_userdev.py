@@ -19,12 +19,12 @@ import struct
 import sys
 from zipfile import ZipFile
 
-RAW_SHA = "04cff7be7d9dfbf775af1b6ef5818d1d296913a9705ba3fd38c71947c88050e1"
-MAPPED_SHA = "75a61256ba1b41ca2e3f82a5d82774edc215d26cec4d80c18b48c50bfc848ce5"
+RAW_SHA = "5e1ecdb9ef593215de68c41eb5221740a9091f34384801371a5cd1482b328cbe"
+MAPPED_SHA = "f76ff95949be798b2d1ef17f7defa6776ce01ec257680d17bd1d9c52e7f2efea"
 MAPPING_SHA = "b211d4b0be560832747b378ca3490986e0662d9fd50888903be27b46b22df301"
-EXPECTED_TOKENS = {"m": 117, "f": 67}
+EXPECTED_TOKENS = {"m": 116, "f": 67}
 CONFIGS = ("the_bumblezone-common.mixins.json", "the_bumblezone-forge.mixins.json")
-OUTPUT_NAME = "the_bumblezone-7.13.4+1.20.1-forge-userdev-selectors.jar"
+OUTPUT_NAME = "the_bumblezone-7.20.1-1.20.1-forge-userdev-selectors.jar"
 TOKEN = re.compile(rb"(?<![A-Za-z0-9_$])([mf]_\d+_)(?![A-Za-z0-9_$])")
 
 
@@ -124,7 +124,7 @@ def main(raw: Path, mapped: Path, srg: Path, root: Path) -> None:
     changed: list[str] = []
     with ZipFile(BytesIO(source)) as original:
         infos = original.infolist()
-        if len(infos) != 6789 or len({i.filename for i in infos}) != len(infos) or sum(i.filename.endswith(".class") for i in infos) != 949:
+        if len(infos) != 6822 or len({i.filename for i in infos}) != len(infos) or sum(i.filename.endswith(".class") for i in infos) != 948:
             raise ValueError("Pinned mapped Bumblezone JAR inventory drift")
         if any(i.filename.startswith("META-INF/") and i.filename.upper().endswith((".SF", ".RSA", ".DSA")) for i in infos):
             raise ValueError("Signed jar must not be rewritten")
